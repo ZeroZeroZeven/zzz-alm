@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14201a">
+<title>Agent ZZZ auf der Alm</title>
+<meta name="description" content="Pixel-Bildschirmschoner: Agent ZZZ, sein Hund Pete und die Sennerin auf einer steirischen Alm, in feinen Pixeln. Im Advent mit Adventskranz in der Stube und einem Adventskalender mit 24 Türchen.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agent ZZZ auf der Alm">
+<meta property="og:description" content="Pixel-Bildschirmschoner: Agent ZZZ, Pete und die Sennerin auf der Alm. Läuft im Browser und auf dem Fernseher.">
+<meta property="og:url" content="https://zerozerozeven.github.io/zzz-alm/">
+<meta property="og:image" content="https://zerozerozeven.github.io/zzz-alm/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_AT">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+  /* Agent ZZZ auf der Alm (SPEC Update 28): eigene Seite, nur Alm 2.0 in 600 x 200.
+     Konsole wie bei Agent ZZZ, aber doppelt so fein gepixelt (--s ist die Größe EINES
+     Konsolenpixels), mit Kabeln, Weihnachtsschmuck und kleinen Pannen. */
+  :root { --s: 2px; --bg: #17231b; --panel: #2a3626; --hi: #4f6040; --lo: #0d140e; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: #f0c040;
+    overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  #con { position: fixed; inset: 0; display: grid; gap: calc(var(--s) * 5); z-index: 1;
+    padding: calc(var(--s) * 5 + env(safe-area-inset-top)) calc(var(--s) * 5 + env(safe-area-inset-right))
+             calc(var(--s) * 5 + env(safe-area-inset-bottom)) calc(var(--s) * 5 + env(safe-area-inset-left));
+    box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head head" "left mid right" "left bottom right"; }
+  .panel { background: var(--panel); box-sizing: border-box;
+    border: var(--s) solid var(--lo); box-shadow: inset var(--s) var(--s) 0 var(--hi), inset calc(var(--s) * -1) calc(var(--s) * -1) 0 #1a2418;
+    padding: calc(var(--s) * 4); display: flex; gap: calc(var(--s) * 4); align-items: center; justify-content: center; }
+  #head { grid-area: head; padding: var(--s); }
+  #left { grid-area: left; flex-direction: column; }
+  #right { grid-area: right; flex-direction: column; }
+  #bottom { grid-area: bottom; flex-wrap: wrap; }
+  #btns { display: grid; grid-template-columns: auto auto; gap: calc(var(--s) * 3); }
+  .panel { position: relative; }
+  #bezel { position: relative; }
+  .deco { position: absolute; left: 0; pointer-events: none; z-index: 3; }
+  #mid { grid-area: mid; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: calc(var(--s) * 3); min-height: 0; min-width: 0; }
+  #bezel { background: #070a07; padding: calc(var(--s) * 3);
+    border: var(--s) solid #7a6a40; box-shadow: 0 0 0 var(--s) var(--lo), inset 0 0 0 var(--s) #000; }
+  #game { background: #000; }
+  #kal { position: fixed; z-index: 60; display: none; cursor: pointer; touch-action: manipulation; }
+  .grp { display: flex; flex-direction: column; align-items: center; gap: var(--s); }
+  .btn { cursor: pointer; touch-action: manipulation; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
+    font: 14px monospace; color: #f0c040; background: var(--bg); text-align: center; padding: 16px; }
+
+  /* Handy quer / niedrige Fenster: Bild oben, Bedienung darunter, Deko weg */
+  @media (max-height: 560px) and (orientation: landscape) {
+    #con { grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-areas: "mid mid" "right bottom"; }
+    #head, #left, #ticker { display: none; }
+    #right { flex-direction: row; }
+  }
+  /* Handy hoch / schmale Fenster: alles untereinander, senkrecht scrollbar */
+  @media (max-width: 899px) and (orientation: portrait) {
+    #con { overflow-y: auto; overflow-x: hidden; align-content: start;
+      grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, max-content);
+      grid-template-areas: "head" "mid" "right" "bottom" "left"; }
+    #mid { min-height: auto; }
+    #right { flex-direction: row; }
+    #left { flex-direction: row; flex-wrap: wrap; }
+  }
+  /* Vollbild: nur der Bildschirm */
+  .full #head, .full #left, .full #right, .full #bottom, .full #ticker, .full #snow { display: none !important; }
+  .full, .full body { background: #000 !important; }
+  .full #con { grid-template-columns: 1fr; grid-template-rows: 1fr; grid-template-areas: "mid"; padding: 0; background: #000; }
+  .full #bezel { padding: 0; border: 0; box-shadow: none; }
+  .full .deco { display: none; }
+  /* Handy quer: kein Kalender-Brett (der Knopf KALENDER öffnet den großen) */
+  @media (max-height: 560px) and (orientation: landscape) { #board { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="con">
+  <div id="head" class="panel"><canvas id="plate" aria-label="Agent ZZZ auf der Alm"></canvas></div>
+  <div id="left" class="panel">
+    <div class="grp"><canvas id="wreath" class="btn" role="button" aria-label="Adventskranz: eine Kerze antippen spielt die Advent-Stube dieser Woche"></canvas></div>
+    <div class="grp"><canvas id="radar" aria-label="Radar"></canvas></div>
+  </div>
+  <div id="mid">
+    <div id="bezel"><canvas id="game" width="600" height="200" aria-label="Agent ZZZ auf der Alm"></canvas></div>
+    <canvas id="ticker"></canvas>
+  </div>
+  <div id="right" class="panel">
+    <div class="grp"><canvas id="day" class="btn" role="button" aria-label="Tag, Nacht oder Zufall"></canvas></div>
+    <div class="grp"><canvas id="gauge" aria-label="Kaesedruck"></canvas></div>
+  </div>
+  <div id="bottom" class="panel">
+    <canvas id="board" class="btn" role="button" aria-label="Adventskalender: 24 Türchen, antippen zum Abspielen"></canvas>
+    <div id="btns">
+      <canvas class="btn cmd" data-key="13" data-label="WEITER" data-hint="LEERTASTE" aria-label="Weiter (Leertaste)"></canvas>
+      <canvas class="btn cmd" id="advent" data-label="ADVENT" data-hint="AB SO 29.11." aria-label="Advent von heute abspielen (Enter)"></canvas>
+      <canvas class="btn cmd" id="kalbtn" data-label="KALENDER" data-hint="PFEILE" aria-label="Adventskalender groß öffnen (Pfeiltasten)"></canvas>
+      <canvas class="btn cmd" id="fs" data-label="VOLLBILD" data-hint="F11" aria-label="Vollbild"></canvas>
+    </div>
+  </div>
+</div>
+<canvas id="kal" aria-label="Adventskalender"></canvas>
+<div id="msg">LADE AGENT ZZZ AUF DER ALM ...</div>
+<script>
+(async () => {
+  // ---------------------------------------------------------------------------
+  // Pixelschriften: klein 3x5 (wie im Spiel) und groß 5x7 für das Typenschild
+  // ---------------------------------------------------------------------------
+  const GLYPH = {
+    A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[3,4,5,5,3],
+    H:[5,5,7,5,5],I:[7,2,2,2,7],J:[1,1,1,5,2],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[6,5,5,5,5],
+    O:[2,5,5,5,2],P:[6,5,6,4,4],Q:[2,5,5,6,3],R:[6,5,6,5,5],S:[3,4,2,1,6],T:[7,2,2,2,2],U:[5,5,5,5,7],
+    V:[5,5,5,5,2],W:[5,5,7,7,5],X:[5,5,2,5,5],Y:[5,5,2,2,2],Z:[7,1,2,4,7],
+    '0':[7,5,5,5,7],'1':[2,6,2,2,7],'2':[6,1,2,4,7],'3':[6,1,2,1,6],'4':[5,5,7,1,1],'5':[7,4,6,1,6],
+    '6':[3,4,6,5,2],'7':[7,1,2,2,2],'8':[2,5,2,5,2],'9':[2,5,3,1,6],
+    '!':[2,2,2,0,2],'?':[6,1,2,0,2],'.':[0,0,0,0,2],':':[0,2,0,2,0],'-':[0,0,7,0,0],',':[0,0,0,2,4],
+    '+':[0,2,7,2,0],'/':[1,1,2,4,4],'(':[1,2,2,2,1],')':[4,2,2,2,4]
+  };
+  const textW = s => s.length * 4 - 1;
+  function text(c, s, x, y, col, shadow) {
+    s = s.toUpperCase();
+    for (let i = 0; i < s.length; i++) {
+      const g = GLYPH[s[i]]; if (!g) continue;
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) if (g[r] >> (2 - k) & 1) {
+        if (shadow) { c.fillStyle = shadow; c.fillRect(x + i * 4 + k + 1, y + r + 1, 1, 1); }
+        c.fillStyle = col; c.fillRect(x + i * 4 + k, y + r, 1, 1);
+      }
+    }
+  }
+  // 5x7, Zeilen von oben; Umlaute mit Punkten in Zeile 0
+  const BIG = {
+    A:[0,14,17,17,31,17,17],B:[0,30,17,30,17,17,30],C:[0,14,17,16,16,17,14],D:[0,30,17,17,17,17,30],
+    E:[0,31,16,30,16,16,31],F:[0,31,16,30,16,16,16],G:[0,14,16,23,17,17,15],H:[0,17,17,31,17,17,17],
+    I:[0,14,4,4,4,4,14],J:[0,7,2,2,2,18,12],K:[0,17,18,28,18,17,17],L:[0,16,16,16,16,16,31],
+    M:[0,17,27,21,17,17,17],N:[0,17,25,21,19,17,17],O:[0,14,17,17,17,17,14],P:[0,30,17,17,30,16,16],
+    Q:[0,14,17,17,21,18,13],R:[0,30,17,17,30,18,17],S:[0,15,16,14,1,1,30],T:[0,31,4,4,4,4,4],
+    U:[0,17,17,17,17,17,14],V:[0,17,17,17,17,10,4],W:[0,17,17,17,21,27,17],X:[0,17,10,4,4,10,17],
+    Y:[0,17,17,10,4,4,4],Z:[0,31,2,4,8,16,31],
+    'Ä':[10,14,17,17,31,17,17],'Ö':[10,14,17,17,17,17,14],'Ü':[10,17,17,17,17,17,14],' ':[0,0,0,0,0,0,0]
+  };
+  const bigW = s => s.length * 6 - 1;
+  function bigText(c, s, x, y, col, shadow, roll) {
+    for (let i = 0; i < s.length; i++) {
+      const g = BIG[s[i]] || BIG[' '];
+      for (let r = 0; r < 7; r++) for (let k = 0; k < 5; k++) if (g[r] >> (4 - k) & 1) {
+        if (shadow) { c.fillStyle = shadow; c.fillRect(x + i * 6 + k + 1, y + r + 1, 1, 1); }
+        c.fillStyle = col; c.fillRect(x + i * 6 + k, y + r, 1, 1);
+      }
+    }
+  }
+  const rect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+
+  // ---------------------------------------------------------------------------
+  // Schrauben, die rausspringen können, und Platten mit Kanten
+  // ---------------------------------------------------------------------------
+  /// Schraube (3x3, Schlitz) – oder ein leeres Loch, wenn sie gerade weg ist
+  function screw(c, x, y, gone) {
+    if (gone) { rect(c, x, y, 3, 3, '#0d120c'); rect(c, x + 1, y + 1, 1, 1, '#000'); return; }
+    rect(c, x, y, 3, 3, '#8a7a48'); rect(c, x, y, 2, 1, '#d8c888'); rect(c, x, y, 1, 2, '#d8c888');
+    rect(c, x + 2, y + 1, 1, 2, '#5a4a28'); rect(c, x + 1, y + 2, 2, 1, '#5a4a28');
+    rect(c, x, y + 1, 3, 1, '#3a3018');
+  }
+  /// Metallplatte: Kante oben links hell, unten rechts dunkel, leichte Bürstung
+  function plate(c, w, h, base, holes) {
+    rect(c, 0, 0, w, h, '#0d140e');
+    rect(c, 1, 1, w - 2, h - 2, base || '#3a4a32');
+    for (let y = 3; y < h - 3; y += 3) rect(c, 2, y, w - 4, 1, 'rgba(255,255,255,0.035)');
+    rect(c, 1, 1, w - 2, 1, '#6f8458'); rect(c, 1, 1, 1, h - 2, '#6f8458');
+    rect(c, 1, h - 2, w - 2, 1, '#1a2418'); rect(c, w - 2, 1, 1, h - 2, '#1a2418');
+    const sp = [[3, 3], [w - 6, 3], [3, h - 6], [w - 6, h - 6]];
+    sp.forEach(([x, y], i) => screw(c, x, y, holes && holes[i]));
+  }
+  /// Kabelschlaufen, die aus einem Riss in der Platte herausschauen (immer sichtbar, wippen leicht)
+  function cableLoop(c, x, y, t, cols, dir) {
+    rect(c, x - 1, y - 1, cols.length * 2 + 3, 3, '#050805');
+    rect(c, x - 2, y - 2, 1, 1, '#1a2418'); rect(c, x + cols.length * 2 + 2, y + 2, 1, 1, '#1a2418');   // aufgebogene Blechkante
+    cols.forEach((col, i) => {
+      const r = 3 + i * 1.5, sway = Math.sin(t * 1.1 + i * 0.8) * 0.8;
+      for (let a = 0; a <= Math.PI; a += 0.12) {
+        const px = x + 1 + i * 2 + dir * Math.sin(a) * (r + sway) * 0.7, py = y + 1 + (1 - Math.cos(a)) * r * 0.5 + Math.sin(a) * r * 0.6;
+        rect(c, Math.round(px), Math.round(py), 1, 1, col);
+      }
+    });
+    // ein lose hängendes Ende mit blanker Kupferspitze
+    const ex = x + cols.length * 2 + 1, ey = y + 2;
+    for (let k = 0; k < 6; k++) rect(c, Math.round(ex + Math.sin(t * 1.6 + k * 0.4) * k * 0.25), ey + k, 1, 1, '#e0e0d0');
+    rect(c, Math.round(ex + Math.sin(t * 1.6 + 2.4) * 1.5), ey + 6, 1, 1, '#e8a050');
+  }
+  /// Kabelbündel, das aus einem Schlitz hängt (wackelt leicht)
+  function cables(c, x, y, len, t, cols, dir) {
+    rect(c, x - 1, y - 1, cols.length * 2 + 3, 3, '#050805');
+    cols.forEach((col, i) => {
+      let px = x + i * 2, py = y;
+      for (let k = 0; k < len + i * 2; k++) {
+        const sway = Math.sin(t * 1.3 + i + k * 0.35) * (k / len) * 1.6;
+        rect(c, Math.round(px + sway + dir * k * 0.25 * (i % 2 ? 1 : 0.5)), py + k, 1, 1, col);
+      }
+      // blanke Kupferspitze
+      rect(c, Math.round(px + dir * (len + i * 2) * 0.25 * (i % 2 ? 1 : 0.5)), py + len + i * 2, 1, 1, '#e8a050');
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Spiel laden
+  // ---------------------------------------------------------------------------
+  const msg = document.getElementById('msg');
+  const KEYS = ['k','n','s','i','a','f','j','z','p','l','u','w','o',' ','enter','arrowleft','arrowright','arrowup','arrowdown'];
+  let pressed = 0;
+  let ex;
+  try {
+    const { instance } = WebAssembly.instantiateStreaming
+      ? await WebAssembly.instantiateStreaming(fetch('agent_zzz.wasm'), {})
+      : await WebAssembly.instantiate(await (await fetch('agent_zzz.wasm')).arrayBuffer(), {});
+    ex = instance.exports;
+  } catch (e) {
+    msg.textContent = 'KONNTE NICHT GELADEN WERDEN: ' + e;
+    return;
+  }
+  msg.remove();
+  const W = ex.zzz_width(), H = ex.zzz_height();
+  const HDW = ex.zzz_hd_width(), HDH = ex.zzz_hd_height();
+  const game = document.getElementById('game');
+  const gctx = game.getContext('2d');
+  const imgHd = gctx.createImageData(HDW, HDH);
+  // falls doch einmal ein normales Bild kommt: doppelt groß hineinmalen
+  const low = document.createElement('canvas'); low.width = W; low.height = H;
+  const lctx = low.getContext('2d'), imgLow = lctx.createImageData(W, H);
+  const rnd = crypto.getRandomValues(new Uint32Array(2));
+  // ?datum=JJJJ-MM-TT: die Seite tut so, als wäre heute dieser Tag (zum Ausprobieren, die Uhrzeit bleibt)
+  // Teil-Link „1. Advent“ (Unterordner erster-advent/, <html data-nur="advent1">): die Seite lebt immer am
+  // 1. Adventsonntag 2026, nur die Stube mit einer Kerze läuft, alle Türchen und die Kerzen 2..4 bleiben zu.
+  const NUR_ADVENT1 = document.documentElement.dataset.nur === 'advent1' || /[?&]nur=advent1/.test(location.search);
+  // Teil-Link „Adventskalender“ (Unterordner kalender/, <html data-nur="bisheute">): nur die Türchen und Adventsonntage
+  // bis heute gehen auf, die späteren bleiben zu; das Datum lässt sich hier nicht verstellen.
+  const NUR_BIS_HEUTE = !NUR_ADVENT1 && (document.documentElement.dataset.nur === 'bisheute' || /[?&]nur=bisheute/.test(location.search));
+  let shift = 0;
+  const dm = NUR_ADVENT1 ? [0, '2026', '11', '29'] : NUR_BIS_HEUTE ? null : /[?&]datum=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
+  if (dm) { const n = new Date(); shift = new Date(+dm[1], +dm[2] - 1, +dm[3], n.getHours(), n.getMinutes(), n.getSeconds()) - n; }
+  const nowMs = () => Date.now() + shift;
+  ex.zzz_init(rnd[0], rnd[1], nowMs() / 1000);
+  // ein Fernseher läuft tagelang: jede Minute die Uhrzeit nachstellen (neuer Adventsonntag)
+  setInterval(() => ex.zzz_set_time(nowMs() / 1000), 60000);
+
+  // ---------------------------------------------------------------------------
+  // Geräte
+  // ---------------------------------------------------------------------------
+  const devices = [];
+  function device(id, w, h, draw) {
+    const cv = typeof id === 'string' ? document.getElementById(id) : id;
+    cv.width = w; cv.height = h;
+    const d = { cv, c: cv.getContext('2d'), w, h, draw };
+    devices.push(d);
+    return d;
+  }
+  let S = 2;
+  function sizeDevices() {
+    const small = innerWidth < 900 || innerHeight < 560;
+    const flat = innerHeight < 560 && innerWidth > innerHeight;
+    // nur ganze Konsolenpixel (wie bei Agent ZZZ): Handy quer 1, sonst 2, sehr große Bildschirme 3
+    S = flat ? 1 : (innerWidth >= 2400 && innerHeight >= 1300) ? 3 : 2;
+    const tall = Math.ceil(46 / S);
+    for (const d of devices) {
+      if (d.cv.classList.contains('cmd')) d.h = Math.max(30, tall);
+      if (d.cv.id === 'day') d.w = Math.max(96, 3 * tall + 12);
+      d.cv.width = d.w; d.cv.height = d.h;
+    }
+    document.documentElement.style.setProperty('--s', S + 'px');
+    // Kalender-Brett: 12 Türchen je Reihe, wo es passt, sonst 6
+    const bd = devices.find(d => d.cv.id === 'board');
+    if (bd) {
+      const bw = Math.floor(document.getElementById('bottom').clientWidth / S) - 12;
+      BOARD.cols = bw >= 244 ? 12 : 6;
+      bd.w = BOARD.cols === 12 ? 240 : 136; bd.h = BOARD.cols === 12 ? 64 : 104;
+      bd.cv.width = bd.w; bd.cv.height = bd.h;
+    }
+    const room = Math.floor((document.getElementById('con').clientWidth - S * 24) / S);
+    for (const [id, max] of [['ticker', 300], ['plate', 300]]) {
+      const d = devices.find(d => d.cv.id === id);
+      if (d) { d.w = Math.max(120, Math.min(max, room)); d.cv.width = d.w; }
+    }
+    for (const d of devices) { d.cv.style.width = Math.round(d.w * S) + 'px'; d.cv.style.height = Math.round(d.h * S) + 'px'; }
+  }
+  const chance = p => Math.random() < p;
+
+  // --- Titel: Agentenfilm-Anspielungen, zufällige Reihenfolge, nie zweimal hintereinander
+  const TITLES = ['LIEBESGRÜSSE VON DER ALM', 'AGENT ZZZ IN KÄSEBALL', 'LIZENZ ZUM JODELN', 'LEBEN UND JODELN LASSEN',
+    'EIN QUANTUM KAS', 'DER MANN MIT DEM GOLDENEN KÄSE', 'IM AUFTRAG DER SENNERIN'];
+  const nextTitle = last => { let k; do { k = Math.random() * TITLES.length | 0; } while (k === last && TITLES.length > 1); return k; };
+  let title = nextTitle(-1), titleAt = 0;
+  const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÜ';
+
+  // --- Pannen am Typenschild: Blech fällt ab, Schraube springt raus
+  const mishap = { sheet: -1, sheetAt: 0, screw: -1, screwAt: 0, screwDev: null, next: 9 };
+
+  // Typenschild oben: Lichterkette, Tannenzweige, Titel im Fallblatt-Stil, Wartungsklappe
+  device('plate', 300, 40, (c, w, h, t) => {
+    plate(c, w, h, '#2e3a28', flyingScrew(devices.find(d => d.cv.id === 'plate'), t));
+    // Tannengirlande mit Lichtern am oberen Rand
+    for (let x = 2; x < w - 2; x++) {
+      const y = 2 + Math.round(Math.sin(x * 0.11) * 1.5 + 1.5);
+      rect(c, x, y, 1, 2, x % 3 ? '#1f5a2e' : '#2f7438');
+      if (x % 4 === 1) rect(c, x, y - 1, 1, 1, '#479040');
+      if (x % 13 === 6) {
+        const on = (Math.floor(t * 2 + x * 0.7) % 3) !== 0;
+        const lc = ['#ff5040', '#ffd040', '#60c0ff', '#ff80c0'][(x / 13 | 0) % 4];
+        rect(c, x, y + 2, 2, 2, on ? lc : '#3a3020');
+        if (on) rect(c, x, y + 2, 1, 1, '#fff6dc');
+      }
+    }
+    // Titel (Fallblatt): nach dem Wechsel rattern die Buchstaben, dann stehen sie
+    if (t - titleAt > 11) { title = nextTitle(title); titleAt = t; }
+    const s = TITLES[title];
+    const fits = bigW(s) <= w - 40;
+    const shown = fits ? s : s.replace('DER MANN MIT DEM ', '');
+    let out = '';
+    for (let i = 0; i < shown.length; i++) {
+      const settle = titleAt + 0.6 + i * 0.05;
+      out += (t < settle && shown[i] !== ' ') ? FLAP[(Math.random() * FLAP.length) | 0] : shown[i];
+    }
+    const tx = (w - bigW(out)) / 2 | 0;
+    rect(c, tx - 4, 11, bigW(out) + 8, 13, '#10160e');
+    rect(c, tx - 3, 17, bigW(out) + 6, 1, '#0a0e09');   // Fuge zwischen den Blatthälften
+    bigText(c, out, tx, 14, '#f8d860', '#3a2a08');
+    text(c, 'AGENT ZZZ AUF DER ALM', (w - textW('AGENT ZZZ AUF DER ALM')) / 2 | 0, h - 11, '#c8d0a0', '#000');
+    // Kabel schauen aus einem Riss im Typenschild
+    cableLoop(c, 20, h - 15, t, ['#d03030', '#e0c030', '#3070d0'], 1);
+    // Lämpchen
+    const on = Math.floor(t * 2) % 2 === 0;
+    rect(c, 9, h - 12, 3, 3, on ? '#ff4030' : '#5a1810');
+    rect(c, w - 12, h - 12, 3, 3, on ? '#40ff70' : '#104a20');
+    // Wartungsklappe rechts unten: 4 Schrauben; Panne = Schrauben weg, Klappe kippt und fällt
+    const fx = w - 44, fy = h - 17, fw = 24, fh = 12;
+    rect(c, fx, fy, fw, fh, '#050805');
+    cables(c, fx + 4, fy + 2, 5, t, ['#d03030', '#e0c030', '#3070d0', '#30a040'], 1);
+    rect(c, fx + 16, fy + 3, 2, 2, Math.floor(t * 5) % 2 ? '#40ff70' : '#0a3010');
+    const age = mishap.sheet >= 0 ? t - mishap.sheetAt : -1;
+    if (age < 0 || age > 22) {
+      if (age > 22) mishap.sheet = -1;
+      drawFlap(c, fx, fy, fw, fh, 0, 0, [false, false, false, false]);
+    } else {
+      const holes = [age > 0.3, age > 0.9, age > 1.6, age > 3.2];
+      if (age < 1.6) drawFlap(c, fx, fy, fw, fh, 0, 0, holes);
+      else if (age < 3.2) {   // hängt an der letzten Schraube und pendelt
+        const sw = Math.sin((age - 1.6) * 6) * Math.max(0, 1 - (age - 1.6) / 2) * 3;
+        drawFlap(c, fx, fy, fw, fh, Math.round(sw), Math.round((age - 1.6) * 2), holes);
+      } else if (age < 4.2) {
+        const k = age - 3.2;
+        drawFlap(c, fx, fy, fw, fh, 2, Math.round(3 + k * k * 60), holes);
+        if (k > 0.5) text(c, 'KLONK!', fx - 30, fy + 2, '#ffe080', '#000');
+      } else if (age > 20.5) {
+        drawFlap(c, fx, fy, fw, fh, 0, 0, [age < 21, age < 21.3, age < 21.6, age < 21.9]);
+        if (age < 21.5) text(c, 'KLACK', fx - 26, fy + 2, '#c8d0a0', '#000');
+      }
+    }
+    // Pannen auslösen
+    if (t > mishap.next) {
+      mishap.next = t + 25 + Math.random() * 30;
+      if (chance(0.5) && mishap.sheet < 0) { mishap.sheet = 1; mishap.sheetAt = t; }
+      else { mishap.screw = Math.random() * 4 | 0; mishap.screwAt = t; mishap.screwDev = ['plate', 'wreath', 'radar', 'gauge'][Math.random() * 4 | 0]; }
+    }
+  });
+  function drawFlap(c, x, y, w, h, dx, dy, holes) {
+    x += dx; y += dy;
+    rect(c, x, y, w, h, '#4a5a3a'); rect(c, x, y, w, 1, '#7a9060'); rect(c, x, y, 1, h, '#7a9060');
+    rect(c, x, y + h - 1, w, 1, '#222c1c'); rect(c, x + w - 1, y, 1, h, '#222c1c');
+    for (let k = 0; k < 3; k++) rect(c, x + 6 + k * 4, y + 4, 2, 4, '#2a3422');   // Lüftungsschlitze
+    [[1, 1], [w - 4, 1], [1, h - 4], [w - 4, h - 4]].forEach(([sx, sy], i) => screw(c, x + sx, y + sy, holes[i]));
+  }
+  /// fliegende Schraube: springt aus Ecke i des Geräts, fliegt im Bogen und hüpft am Rand
+  function flyingScrew(d, t) {
+    if (mishap.screwDev !== d.cv.id) return null;
+    const age = t - mishap.screwAt;
+    if (age > 16) { mishap.screwDev = null; return null; }
+    const holes = [false, false, false, false];
+    holes[mishap.screw] = age < 15;
+    const c = d.c, w = d.w, h = d.h;
+    const sp = [[3, 3], [w - 6, 3], [3, h - 6], [w - 6, h - 6]][mishap.screw];
+    if (age < 1.4) {
+      const dir = sp[0] < w / 2 ? 1 : -1;
+      const x = sp[0] + dir * age * 22, y = sp[1] - 18 * age + 26 * age * age;
+      screw(c, Math.round(x), Math.round(Math.min(y, h - 4)), false);
+      if (age < 0.5) text(c, 'PING!', Math.max(2, Math.min(w - 22, sp[0] + dir * 6)), Math.max(2, sp[1] + (sp[1] < h / 2 ? 6 : -9)), '#ffe080', '#000');
+    } else if (age > 14.4 && age < 15) {
+      text(c, 'KNACKS', Math.max(2, Math.min(w - 26, sp[0] - 10)), Math.max(2, sp[1] + (sp[1] < h / 2 ? 6 : -9)), '#c8d0a0', '#000');
+    }
+    return holes;
+  }
+
+  // Adventskranz: Kerzen je nach Adventssonntag (für das Kalender-Gerät)
+  function adventLit() {
+    const now = new Date(nowMs()), y = now.getFullYear();
+    const xmas = new Date(y, 11, 25);
+    const a4 = new Date(y, 11, 25 - (xmas.getDay() || 7));
+    const a1 = new Date(a4.getFullYear(), a4.getMonth(), a4.getDate() - 21);
+    if (now.getMonth() === 0 && now.getDate() <= 6) return 4;
+    if (now >= xmas) return 4;
+    if (now < a1) return 0;
+    return Math.min(4, 1 + Math.floor((now - a1) / 864e5 / 7));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Adventskalender (SPEC Update 30): 24 Türchen und die 4 Adventsonntage, jederzeit zu öffnen.
+  // Unten das Kalender-Brett (antippen), links der Kranz (Kerzen), Knopf KALENDER, groß über dem Spielbild der offene Kalender
+  // (Pfeiltasten öffnen ihn, Pfeile wählen, OK spielt, ZURÜCK schließt). Gesehene Türchen merkt sich der Browser.
+  // ---------------------------------------------------------------------------
+  const seen = new Set();
+  // Teil-Link „bis heute“ merkt sich eigene Türchen (eigener Schlüssel): was auf der vollen Seite schon offen war, zählt hier nicht
+  const SEEN_KEY = NUR_BIS_HEUTE ? 'zzzKalenderBisHeute' : 'zzzKalender';
+  if (!NUR_ADVENT1) try { JSON.parse(localStorage.getItem(SEEN_KEY) || '[]').forEach(n => seen.add(n)); } catch (e) {}
+  const markSeen = n => { if (NUR_ADVENT1) return; seen.add(n); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} };
+  const doorReady = n => !NUR_ADVENT1 && (!NUR_BIS_HEUTE || unlocked(n)) && (ex.zzz_door_ready ? !!ex.zzz_door_ready(n) : false);
+  // Teil-Link „bis heute“: Türchen n ab dem n. Dezember, Adventsonntag 101..104 ab seinem Sonntag
+  function unlocked(n) {
+    const a1 = firstAdvent();
+    const from = n > 100 ? sundays()[n - 101] : new Date(a1.getFullYear(), 11, n);
+    return nowMs() >= from.getTime();
+  }
+  function todayDoor() {
+    const now = new Date(nowMs());
+    return now.getMonth() === 11 && now.getDate() <= 24 ? now.getDate() : 0;
+  }
+  function sundays() {           // die vier Adventsonntage der kommenden oder laufenden Adventzeit
+    const a1 = firstAdvent();
+    return [0, 1, 2, 3].map(k => new Date(a1.getFullYear(), a1.getMonth(), a1.getDate() + 7 * k));
+  }
+  let chain = 0;                 // nach einem Türchen aus dem Kalender: danach wieder auf, Rahmen auf dem nächsten
+  function playDoor(n, fromKal) {
+    if (NUR_ADVENT1 && n !== 101) {
+      const note = n > 100 ? 'NUR DER 1. ADVENT' : 'AB ' + n + '. DEZEMBER';
+      kalNote = note; kalNoteAt = performance.now();
+      advBtn.dataset.hint = note.replace('DEZEMBER', 'DEZ.'); advNote = performance.now() + 2500;
+      return;
+    }
+    if (NUR_BIS_HEUTE && !unlocked(n)) {
+      // gesperrtes Türchen: der Stiefvater schaut heraus und hält einen Vortrag über Geduld
+      if (n <= 24 && ex.zzz_locked && ex.zzz_locked(n)) { closeKal(); return; }
+      const d = n > 100 ? sundays()[n - 101] : null;
+      const note = n > 100 ? 'AB SO ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' : 'AB ' + n + '. DEZEMBER';
+      if (!kalOpen) openKal(n > 100 ? n - 101 : n + 3);   // vom Brett aus: der große Kalender zeigt, ab wann
+      kalNote = note; kalNoteAt = performance.now();
+      return;
+    }
+    if (n >= 101) { ex.zzz_door(n); chain = 0; return; }
+    if (!doorReady(n)) { kalNote = 'TUERCHEN ' + n + ' KOMMT BALD'; kalNoteAt = performance.now(); return; }
+    if (ex.zzz_door(n)) { markSeen(n); chain = fromKal ? n : 0; closeKal(); }
+  }
+
+  // --- links der Adventskranz: Kerzen je nach Adventsonntag; eine Kerze antippen = die Advent-Stube dieser Woche
+  const DEV = { candles: [] };
+  device('wreath', 96, 84, (c, w, h, t) => {
+    const holes = flyingScrew(devices.find(d => d.cv.id === 'wreath'), t);
+    plate(c, w, h, null, holes);
+    text(c, 'ADVENT', (w - textW('ADVENT')) / 2 | 0, 6, '#c8d0a0', '#000');
+    const lit = adventLit();
+    const cx = w / 2 | 0, cy = 52;
+    for (let a = 0; a < 6.283; a += 0.05) {
+      const x = cx + Math.round(Math.cos(a) * 34), y = cy + Math.round(Math.sin(a) * 9);
+      const front = Math.sin(a) > 0;
+      rect(c, x - 2, y - 2, 5, 4, front ? '#2f7438' : '#184530');
+      if ((a * 20 | 0) % 3 === 0) rect(c, x, y - 2, 1, 1, '#479040');
+      if ((a * 20 | 0) % 11 === 0) rect(c, x + 1, y, 2, 2, '#c02828');
+    }
+    // vier Kerzen: hinten links, hinten rechts, vorne rechts, vorne links (Reihenfolge des Anzündens)
+    const pos = [[-20, -5], [12, -6], [20, 4], [-12, 5]];
+    DEV.candles = [];
+    for (const i of [0, 1, 3, 2]) {
+      const [px, py] = pos[i];
+      const x = cx + px, y = cy + py, hgt = 16 - i * 2;
+      rect(c, x - 2, y - hgt, 5, hgt, '#d83a3a'); rect(c, x - 2, y - hgt, 1, hgt, '#f06a5a'); rect(c, x + 2, y - hgt, 1, hgt, '#9a2424');
+      rect(c, x, y - hgt - 2, 1, 2, '#2a2018');
+      if (i < lit) {
+        const fl = Math.sin(t * 9 + i * 2) > 0.2 ? 1 : 0;
+        rect(c, x - 1 + fl, y - hgt - 6, 2, 3, '#ffd040'); rect(c, x + fl, y - hgt - 7, 1, 1, '#fff6dc');
+        rect(c, x, y - hgt - 4, 1, 2, '#fff6dc');
+      }
+      DEV.candles[i] = [x - 6, y - hgt - 9, 13, hgt + 12];
+    }
+    text(c, lit ? 'KERZE = STUBE' : 'BALD...', (w - textW(lit ? 'KERZE = STUBE' : 'BALD...')) / 2 | 0, h - 9, '#8a8a70');
+    rect(c, cx - 3, cy + 6, 7, 4, '#e0c040'); rect(c, cx - 1, cy + 7, 3, 2, '#b08a20');
+    rect(c, cx - 4, cy + 10, 2, 4, '#e0c040'); rect(c, cx + 3, cy + 10, 2, 4, '#e0c040');
+  });
+
+  // --- unten das Adventskalender-Brett: Holz mit Schnee, Tannengirlande mit Lichtern, 24 bunte Türchen
+  // (auf schmalen Handys 6 statt 12 Türchen je Reihe). Antippen spielt das Türchen.
+  const BOARD = { doors: [], cols: 12 };
+  const DOORCOL = [['#8a2a22', '#b84a36', '#5a1a14'], ['#1f5a2e', '#3a7a44', '#123a1c'], ['#2a3a6a', '#4a5a9a', '#18224a']];
+  const PICTO = ['STERN', 'BAUM', 'GLOCKE', 'HERZ', 'FLOCKE', 'KERZE'];
+  function picto(c, kind, x, y, t) {
+    const g = '#ffe060', r = '#e04040', gr = '#3a9a4a', wh = '#f0f5fc';
+    if (kind === 0) { rect(c, x + 2, y, 1, 5, g); rect(c, x, y + 2, 5, 1, g); rect(c, x + 1, y + 1, 3, 3, g); }
+    if (kind === 1) { rect(c, x + 2, y, 1, 1, g); rect(c, x + 1, y + 1, 3, 1, gr); rect(c, x, y + 2, 5, 2, gr); rect(c, x + 2, y + 4, 1, 1, '#7a4a28'); rect(c, x + 1, y + 2, 1, 1, r); }
+    if (kind === 2) { rect(c, x + 1, y, 3, 1, g); rect(c, x, y + 1, 5, 3, g); rect(c, x + 2, y + 4, 1, 1, '#a08020'); }
+    if (kind === 3) { rect(c, x, y, 2, 2, r); rect(c, x + 3, y, 2, 2, r); rect(c, x, y + 1, 5, 2, r); rect(c, x + 1, y + 3, 3, 1, r); rect(c, x + 2, y + 4, 1, 1, r); }
+    if (kind === 4) { rect(c, x + 2, y, 1, 5, wh); rect(c, x, y + 2, 5, 1, wh); rect(c, x, y, 1, 1, wh); rect(c, x + 4, y, 1, 1, wh); rect(c, x, y + 4, 1, 1, wh); rect(c, x + 4, y + 4, 1, 1, wh); }
+    if (kind === 5) { rect(c, x + 1, y + 2, 3, 3, r); rect(c, x + 2, y, 1, 2, Math.sin(t * 8) > 0 ? g : '#fff6dc'); }
+  }
+  device('board', 240, 64, (c, w, h, t) => {
+    const cols = BOARD.cols, rows = 24 / cols;
+    // Holzbrett: Bretter mit Maserung, dunkle Fugen, Licht von oben rechts
+    rect(c, 0, 0, w, h, '#2a160c');
+    for (let y = 1; y < h - 1; y++) {
+      const plank = (y - 1) / 8 | 0;
+      const base = plank % 2 ? '#6a4022' : '#774822';
+      rect(c, 1, y, w - 2, 1, (y - 1) % 8 === 7 ? '#3a2212' : base);
+      for (let x = (plank * 37) % 11 + 2; x < w - 2; x += 13 + (plank * 5) % 7) rect(c, x, y, 3 + (x * 7 + y) % 4, 1, (x + y) % 3 ? '#80562a' : '#57331a');
+    }
+    rect(c, 1, 1, w - 2, 1, '#9a6c38'); rect(c, w - 2, 1, 1, h - 2, '#9a6c38'); rect(c, 1, h - 2, w - 2, 1, '#2a160c'); rect(c, 1, 1, 1, h - 2, '#3a2212');
+    // Schnee auf der Oberkante und Tannengirlande mit Lichtern
+    for (let x = 0; x < w; x++) {
+      const d = 1 + ((Math.sin(x * 0.21) + Math.sin(x * 0.07 + 1)) * 0.8 + 1.6 | 0);
+      rect(c, x, 0, 1, d, x % 5 ? '#f0f5fc' : '#cfdcf3');
+      const gy = 4 + Math.round(Math.sin(x * 0.16) * 1.5 + 1.5);
+      rect(c, x, gy, 1, 2, x % 3 ? '#1f5a2e' : '#2f7438');
+      if (x % 4 === 1) rect(c, x, gy - 1, 1, 1, '#479040');
+      if (x % 11 === 5) {
+        const on = (Math.floor(t * 2.5 + x * 0.37) % 3) !== 0;
+        rect(c, x, gy + 2, 2, 2, on ? ['#ff5040', '#ffd040', '#60c0ff', '#ff80c0'][(x / 11 | 0) % 4] : '#3a3020');
+        if (on) rect(c, x, gy + 2, 1, 1, '#fff6dc');
+      }
+    }
+    // Schild ADVENTSKALENDER, an zwei Schnüren
+    const title = 'ADVENTSKALENDER', tw = textW(title) + 8, tx = (w - tw) / 2 | 0;
+    rect(c, tx, 9, tw, 9, '#e8d8a8'); rect(c, tx, 17, tw, 1, '#a89868'); rect(c, tx + tw - 1, 9, 1, 9, '#a89868');
+    rect(c, tx + tw - 4, 9, 3, 1, '#c8b888');                                   // ein Eselsohr
+    text(c, title, tx + 4, 11, '#6a2a1a');
+    const td = todayDoor();
+    BOARD.doors = [];
+    const dw = cols === 12 ? 17 : 18, dh = 17, gx = cols === 12 ? 2 : 3, x0 = (w - cols * (dw + gx) + gx) / 2 | 0, y0 = 21;
+    for (let n = 1; n <= 24; n++) {
+      const col = (n - 1) % cols, row = (n - 1) / cols | 0;
+      const x = x0 + col * (dw + gx), y = y0 + row * (dh + 3);
+      const [fc, hi, lo] = DOORCOL[(n * 7) % 3];
+      const ready = doorReady(n);
+      rect(c, x - 1, y - 1, dw + 2, dh + 2, '#2a160c');                         // Fuge im Holz
+      if (seen.has(n)) {
+        rect(c, x, y, dw, dh, '#140c06'); rect(c, x + 1, y + 1, dw - 2, dh - 2, '#24160c');
+        picto(c, (n * 5) % 6, x + (dw - 5 >> 1), y + 3, t);
+        text(c, String(n), x + ((dw - textW(String(n))) >> 1), y + dh - 6, '#c8a860');
+        rect(c, x - 3, y, 3, dh, hi); rect(c, x - 3, y, 1, dh, lo);              // die Tür steht offen
+      } else {
+        rect(c, x, y, dw, dh, ready ? fc : '#4a4038');
+        rect(c, x, y, dw, 1, ready ? hi : '#6a6058'); rect(c, x + dw - 1, y, 1, dh, ready ? hi : '#6a6058');
+        rect(c, x, y + dh - 1, dw, 1, lo); rect(c, x, y, 1, dh, lo);
+        rect(c, x + 2, y + 2, dw - 4, 1, 'rgba(255,255,255,0.08)');
+        const s2 = String(n);
+        text(c, s2, x + ((dw - textW(s2)) >> 1), y + 4, ready ? '#ffe080' : '#a8a090', '#2a1008');
+        rect(c, x + dw - 4, y + 11, 2, 2, '#e0b040'); rect(c, x + dw - 4, y + 11, 1, 1, '#fff0a0');    // Knauf
+        rect(c, x + 2, y + 11, 3, 3, '#2f7438'); rect(c, x + 3, y + 12, 1, 1, '#c02828');               // ein Zweiglein
+      }
+      if (n === td) {
+        const k = 0.5 + 0.5 * Math.sin(t * 4);
+        c.fillStyle = `rgba(255,224,96,${0.55 + 0.45 * k})`;
+        c.fillRect(x - 2, y - 2, dw + 4, 1); c.fillRect(x - 2, y + dh + 1, dw + 4, 1); c.fillRect(x - 2, y - 2, 1, dh + 4); c.fillRect(x + dw + 1, y - 2, 1, dh + 4);
+      }
+      if (boardHover === n) { rect(c, x, y, dw, 1, '#fff6dc'); rect(c, x, y + dh - 1, dw, 1, '#fff6dc'); }
+      BOARD.doors.push([x, y, dw, dh]);
+    }
+  });
+  let boardHover = 0;
+  const boardCv = document.getElementById('board');
+  const boardAt = e => {
+    const r = boardCv.getBoundingClientRect(), d = devices.find(d => d.cv.id === 'board');
+    return hit(BOARD.doors, (e.clientX - r.left) / r.width * d.w, (e.clientY - r.top) / r.height * d.h) + 1;
+  };
+  boardCv.addEventListener('pointerdown', e => { e.preventDefault(); const n = boardAt(e); if (n > 0) playDoor(n, false); });
+  boardCv.addEventListener('pointermove', e => { boardHover = boardAt(e); });
+  boardCv.addEventListener('pointerleave', () => { boardHover = 0; });
+  function kalDoor(c, x, y, w, h, n, today, focus, t, k) {
+    const ready = doorReady(n);
+    if (seen.has(n)) {
+      rect(c, x, y, w, h, '#1e160e'); rect(c, x, y, 2 * k, h, '#b05c3a');
+      const sx = x + (w >> 1), sy = y + (h >> 1);
+      rect(c, sx - k, sy, 3 * k, k, '#ffe060'); rect(c, sx, sy - k, k, 3 * k, '#ffe060');
+    } else {
+      rect(c, x, y, w, h, ready ? '#8a3e26' : '#4a4038'); rect(c, x, y, w, k, ready ? '#b05c3a' : '#6a6058'); rect(c, x, y + h - k, w, k, ready ? '#62281a' : '#2a2420');
+      const s = String(n);
+      text(c, s, x + ((w - textW(s)) / 2 | 0) + (k > 1 ? -k : 0), y + ((h - 5) / 2 | 0), ready ? '#fff0c0' : '#a8a090', '#300');
+      if (k > 1) rect(c, x + w - 3 * k, y + (h >> 1), k, k, '#e0b040');
+    }
+    if (n === today) { c.strokeStyle = '#ffe060'; c.lineWidth = 1; c.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1); }
+    if (focus && Math.floor(t * 3) % 3) {
+      const col = '#ffe060';
+      rect(c, x - 3, y - 3, w + 6, 2, col); rect(c, x - 3, y + h + 1, w + 6, 2, col);
+      rect(c, x - 3, y - 3, 2, h + 6, col); rect(c, x + w + 1, y - 3, 2, h + 6, col);
+    }
+  }
+  function hit(list, px, py) { return list.findIndex(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h); }
+  // antippen am Kranz: Kerze = Advent-Stube dieser Woche, sonst der große Kalender
+  document.getElementById('wreath').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect(), d = devices.find(d => d.cv.id === 'wreath');
+    const ci = hit(DEV.candles, (e.clientX - r.left) / r.width * d.w, (e.clientY - r.top) / r.height * d.h);
+    if (ci >= 0) playDoor(101 + ci, false);
+    else openKal(0);
+  });
+
+  // --- der offene Kalender über dem Spielbild (300 x 100 Konsolenpixel, so groß wie das Spielbild)
+  const kalCv = document.getElementById('kal'), kc = kalCv.getContext('2d');
+  kalCv.width = 300; kalCv.height = 100;
+  let kalOpen = false, kalFocus = 4, kalAt = 0, kalNote = '', kalNoteAt = 0;
+  const KAL = { items: [] };                       // 0..3 Kerzen, 4..27 Türchen 1..24
+  function openKal(focus) {
+    kalOpen = true; kalAt = performance.now();
+    const td = todayDoor();
+    kalFocus = focus !== undefined ? focus : td ? td + 3 : 4;
+    kalCv.style.display = 'block'; placeKal();
+  }
+  function closeKal() { kalOpen = false; kalCv.style.display = 'none'; }
+  function placeKal() {
+    const r = game.getBoundingClientRect();
+    Object.assign(kalCv.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  }
+  function drawKal(t) {
+    const c = kc, w = 300, h = 100;
+    rect(c, 0, 0, w, h, '#2a1a10');
+    for (let y = 0; y < h; y += 4) rect(c, 0, y, w, 1, '#30201a');
+    rect(c, 0, 0, w, 1, '#5a3a24'); rect(c, 0, h - 1, w, 1, '#140c06');
+    text(c, 'ADVENTSKALENDER', 5, 4, '#ffd860', '#000');
+    const su = sundays(), lit = adventLit();
+    KAL.items = [];
+    for (let k = 0; k < 4; k++) {
+      const x = 98 + k * 50, y = 3;
+      rect(c, x, y + 1, 3, 8, '#d83a3a'); rect(c, x + 2, y + 1, 1, 8, '#9a2424');
+      if (k < lit) { rect(c, x, y - 3, 2, 3, '#ffd040'); rect(c, x + 1, y - 2, 1, 1, '#fff6dc'); }
+      const lab = su[k].getDate() + '.' + (su[k].getMonth() + 1) + '.';
+      text(c, 'SO ' + lab, x + 6, y + 3, k < lit ? '#fff0c0' : '#a89878');
+      KAL.items.push([x - 3, y - 3, 46, 14]);
+      if (kalFocus === k && Math.floor(t * 3) % 3) { rect(c, x - 3, y - 3, 46, 1, '#ffe060'); rect(c, x - 3, y + 10, 46, 1, '#ffe060'); rect(c, x - 3, y - 3, 1, 14, '#ffe060'); rect(c, x + 42, y - 3, 1, 14, '#ffe060'); }
+    }
+    const td = todayDoor();
+    for (let n = 1; n <= 24; n++) {
+      const col = (n - 1) % 8, row = (n - 1) / 8 | 0, x = 7 + col * 36, y = 20 + row * 23;
+      kalDoor(c, x, y, 30, 18, n, td, kalFocus === n + 3, t, 2);
+      KAL.items.push([x, y, 30, 18]);
+    }
+    const note = performance.now() - kalNoteAt < 2500 ? kalNote : 'PFEILE: WAEHLEN   OK: SPIELEN   ZURUECK: ZU';
+    text(c, note, 5, h - 8, '#c8b890', '#000');
+  }
+  kalCv.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const r = kalCv.getBoundingClientRect();
+    const i = hit(KAL.items, (e.clientX - r.left) / r.width * 300, (e.clientY - r.top) / r.height * 100);
+    kalAt = performance.now();
+    if (i < 0) { closeKal(); return; }
+    kalFocus = i; playDoor(i < 4 ? 101 + i : i - 3, true);
+  });
+  function moveKal(dx, dy) {
+    kalAt = performance.now();
+    let f = kalFocus;
+    if (f < 4) {
+      if (dx) f = Math.max(0, Math.min(3, f + dx));
+      if (dy > 0) f = 4 + f * 2;
+    } else {
+      const n = f - 4, col = n % 8, row = n / 8 | 0;
+      if (dx) f = 4 + row * 8 + Math.max(0, Math.min(7, col + dx));
+      if (dy < 0) f = row === 0 ? Math.min(3, col >> 1) : f - 8;
+      if (dy > 0 && row < 2) f = f + 8;
+    }
+    kalFocus = f;
+  }
+  press(document.getElementById('kalbtn'), () => { kalOpen ? closeKal() : openKal(); });
+  window.zzzKalender = () => ({ open: kalOpen, focus: kalFocus, seen: [...seen], today: todayDoor(), now: ex.zzz_door_now ? ex.zzz_door_now() : 0 });
+
+  // Radar: Sweep, Echos; Gag: "STERN?" ... "NUR EIN SCHNEEBALL"
+  const blips = Array.from({ length: 6 }, () => ({ a: Math.random() * 6.28, r: 6 + Math.random() * 22, glow: 0 }));
+  let radarGag = 0;
+  device('radar', 96, 84, (c, w, h, t) => {
+    const holes = flyingScrew(devices.find(d => d.cv.id === 'radar'), t);
+    plate(c, w, h, null, holes);
+    const cx = w / 2 | 0, cy = 38, R = 29;
+    rect(c, cx - R - 2, cy - R - 2, 2 * R + 5, 2 * R + 5, '#061006');
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const d = Math.hypot(x, y);
+      if (d > R) continue;
+      let col = (x + y) & 1 ? '#0a2410' : '#0b2812';
+      if (Math.abs(d - R) < 0.7 || Math.abs(d - 19) < 0.5 || Math.abs(d - 9) < 0.5 || x === 0 || y === 0) col = '#1a5a26';
+      rect(c, cx + x, cy + y, 1, 1, col);
+    }
+    const ang = t * 1.4 % (Math.PI * 2);
+    for (let k = 0; k < 22; k++) {
+      const a = ang - k * 0.045;
+      for (let r = 1; r < R; r++) rect(c, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 1, 1, k === 0 ? '#80ff90' : `rgba(64,255,112,${0.32 - k * 0.014})`);
+    }
+    for (const b of blips) {
+      let da = (ang - b.a) % (Math.PI * 2); if (da < 0) da += Math.PI * 2;
+      if (da < 0.1) b.glow = 1;
+      b.glow *= 0.985;
+      if (b.glow > 0.05) rect(c, cx + Math.round(Math.cos(b.a) * b.r), cy + Math.round(Math.sin(b.a) * b.r), 2, 2, `rgba(160,255,160,${b.glow})`);
+      if (chance(0.0008)) { b.a = Math.random() * 6.28; b.r = 6 + Math.random() * 22; }
+    }
+    cableLoop(c, w - 16, h - 22, t, ['#30a040', '#d03030'], -1);
+    if (t < radarGag) {
+      const left = radarGag - t, ux = cx + 12 + Math.round(Math.sin(t * 2) * 4), uy = cy - 12;
+      rect(c, ux - 1, uy - 3, 3, 7, '#ffef80'); rect(c, ux - 3, uy - 1, 7, 3, '#ffef80'); rect(c, ux, uy, 1, 1, '#fff');
+      const s = left > 3 ? 'STERN?' : 'SCHNEEBALL';
+      text(c, s, (w - textW(s)) / 2 | 0, h - 11, '#ffef80');
+    } else {
+      text(c, 'RADAR', (w - textW('RADAR')) / 2 | 0, h - 11, '#80c080');
+    }
+  });
+
+  // Käsedruck-Anzeige: Zeiger zittert, ab und zu ins Rote, dann Dampf
+  let gaugeV = 0.4;
+  device('gauge', 96, 60, (c, w, h, t) => {
+    const holes = flyingScrew(devices.find(d => d.cv.id === 'gauge'), t);
+    plate(c, w, h, null, holes);
+    text(c, 'KAESEDRUCK', (w - textW('KAESEDRUCK')) / 2 | 0, 6, '#c8d0a0', '#000');
+    cableLoop(c, 7, 16, t, ['#3070d0', '#e0c030', '#30a040'], 1);
+    const cx = w / 2 | 0, cy = 44, R = 22;
+    for (let a = Math.PI; a <= 2 * Math.PI + 0.01; a += 0.02) {
+      const col = a > 1.75 * Math.PI ? '#d83a3a' : a > 1.5 * Math.PI ? '#e0c040' : '#40a050';
+      for (let r = R - 3; r <= R; r++) rect(c, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 1, 1, col);
+    }
+    const target = 0.45 + Math.sin(t * 0.3) * 0.25 + (Math.sin(t * 0.07) > 0.93 ? 0.5 : 0);
+    gaugeV += (Math.min(1, target) - gaugeV) * 0.05;
+    const a = Math.PI + gaugeV * Math.PI + Math.sin(t * 23) * 0.02;
+    for (let r = 0; r < R - 4; r++) rect(c, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 1, 1, '#f8f0c0');
+    rect(c, cx - 2, cy - 2, 5, 4, '#8a7a48');
+    if (gaugeV > 0.85) {
+      for (let k = 0; k < 6; k++) { const s = (t * 2 + k / 6) % 1; rect(c, w - 14 + Math.round(Math.sin(t * 3 + k) * 2), 20 - s * 14, 2, 2, `rgba(240,240,240,${1 - s})`); }
+      text(c, 'PFFF', w - 22, 30, '#e0e0e0');
+    }
+  });
+
+  // Laufschrift unter dem Bildschirm
+  const NOTES = ['LAGE: GEMUETLICH', 'PETE: WACH', 'KAESE: REIFT', 'SCHNEE: IN SICHT', 'AUFTRAG: GEHEIM'];
+  device('ticker', 300, 13, (c, w, h, t) => {
+    rect(c, 0, 0, w, h, '#0d140e'); rect(c, 1, 1, w - 2, h - 2, '#1a1406');
+    const day = ['ZUFALL', 'TAG', 'NACHT'][ex.zzz_day()];
+    const line = TITLES[title].replace(/Ä/g, 'AE').replace(/Ü/g, 'UE') + '  +++  TAGESZEIT: ' + day + '  +++  ' + NOTES.join('  +++  ') + '  +++  ';
+    const tw = line.length * 4;
+    const off = Math.floor(t * 16) % tw;
+    c.save(); c.beginPath(); c.rect(1, 1, w - 2, h - 2); c.clip();
+    text(c, line, 2 - off, 4, '#ffb020'); text(c, line, 2 - off + tw, 4, '#ffb020');
+    c.restore();
+  });
+
+  // Schalter: TAG / ZUFALL / NACHT
+  device('day', 96, 52, (c, w, h, t) => {
+    const holes = flyingScrew(devices.find(d => d.cv.id === 'day'), t);
+    plate(c, w, h, null, holes);
+    text(c, 'TAGESZEIT', (w - textW('TAGESZEIT')) / 2 | 0, 6, '#c8d0a0', '#000');
+    const pref = ex.zzz_day();
+    const pos = [1, 0, 2][pref];
+    const labels = ['TAG', 'ZUFALL', 'NACHT'];
+    const sw = (w - 10) / 3 | 0;
+    for (let k = 0; k < 3; k++) {
+      const x = 5 + k * sw;
+      rect(c, x, 15, sw - 2, 13, '#0d140e'); rect(c, x + 1, 16, sw - 4, 11, k === pos ? '#6a5a20' : '#26301e');
+      text(c, labels[k], x + ((sw - 2 - textW(labels[k])) / 2 | 0), 19, k === pos ? '#ffe060' : '#8a8a70');
+    }
+    const lx = 5 + pos * sw + (sw - 2) / 2 | 0;
+    rect(c, 7, 35, w - 14, 4, '#0d140e');
+    rect(c, lx - 3, 32, 7, 10, '#c8a040'); rect(c, lx - 2, 32, 5, 1, '#f0d080'); rect(c, lx + 3, 33, 1, 9, '#8a6a20');
+    const night = ex.zzz_is_night();
+    rect(c, w - 12, h - 9, 5, 5, night ? '#c8d0ff' : '#ffd040');
+    if (night) rect(c, w - 10, h - 9, 3, 3, '#3a4a32');
+    cables(c, 8, h - 6, 3, t, ['#d03030', '#3070d0'], -1);
+  });
+
+  // Befehlsknöpfe
+  let pressedBtn = null;
+  document.querySelectorAll('.cmd').forEach(cv => {
+    const w = Math.max(textW(cv.dataset.label), textW(cv.dataset.hint)) + 18;
+    device(cv, w, 30, (c, w, h, t) => {
+      const label = cv.dataset.label, hint = cv.dataset.hint, off = !!cv.dataset.off;
+      const down = pressedBtn === cv;
+      rect(c, 0, 0, w, h, '#0d140e');
+      rect(c, 1, 1, w - 2, h - 2, off ? '#4a4038' : down ? '#5a2a18' : '#8a3a20');
+      if (!down) { rect(c, 1, 1, w - 2, 2, off ? '#6a6058' : '#c86040'); rect(c, 1, 1, 2, h - 2, off ? '#6a6058' : '#c86040'); rect(c, 1, h - 3, w - 2, 2, off ? '#2a2420' : '#4a1a10'); rect(c, w - 3, 1, 2, h - 2, off ? '#2a2420' : '#4a1a10'); }
+      // Schnee liegt auf dem Knopf
+      if (!down) for (let x = 3; x < w - 3; x++) if ((x * 7) % 5) rect(c, x, 2, 1, 1 + ((x * 13) % 3 === 0 ? 1 : 0), '#f0f5fc');
+      const d = down ? 1 : 0, y0 = (h - 12) / 2 | 0;
+      text(c, label, ((w - textW(label)) / 2 | 0) + d, y0 + 1 + d, off ? '#b0a898' : '#fff0c0', '#300');
+      text(c, hint, ((w - textW(hint)) / 2 | 0) + d, y0 + 8 + d, off ? '#8a8070' : '#f0b080');
+    });
+  });
+
+  // Schneefall über der ganzen Konsole (eigene Fläche dahinter), davor ein Nachthimmel mit Mond und Bergen
+  const snowCv = document.getElementById('snow'), sctx = snowCv.getContext('2d');
+  const skyCv = document.createElement('canvas'), skx = skyCv.getContext('2d');
+  let flakes = [];
+  function paintSky(w, h) {
+    skyCv.width = w; skyCv.height = h;
+    for (let y = 0; y < h; y++) rect(skx, 0, y, w, 1, ['#0c1424', '#0e1828', '#111c2c', '#13202c', '#15232a', '#17231b'][Math.min(5, y * 6 / h | 0)]);
+    for (let k = 0; k < w * h / 700; k++) {                       // Sterne, fest
+      const x = (k * 7919) % w, y = (k * 104729) % Math.max(1, h * 0.6 | 0);
+      rect(skx, x, y, 1, 1, k % 5 ? '#4a5a7a' : '#a8b8d8');
+    }
+    const mx = w * 0.79 | 0, my = h * 0.2 | 0, mr = 9;           // Mond mit Hof
+    for (let y = -mr - 4; y <= mr + 4; y++) for (let x = -mr - 4; x <= mr + 4; x++) {
+      const d = Math.hypot(x, y);
+      if (d <= mr) rect(skx, mx + x, my + y, 1, 1, (x + y > 3) ? '#d8dcc8' : '#f4f0dc');
+      else if (d <= mr + 4 && (x + y) % 2 === 0) rect(skx, mx + x, my + y, 1, 1, '#1a2840');
+    }
+    rect(skx, mx - 3, my - 2, 2, 2, '#c8ccb8'); rect(skx, mx + 2, my + 3, 3, 2, '#c8ccb8');
+    // zwei Bergketten: hinten blau mit Schnee, vorne dunkelgrün mit Tannen
+    for (const [base, amp, col, snowc, seed] of [[h * 0.72, h * 0.30, '#1c2a3e', '#8a9ab8', 1], [h * 0.86, h * 0.20, '#14241c', null, 2]]) {
+      for (let x = 0; x < w; x++) {
+        const v = Math.sin(x * 0.011 * seed + seed) * 0.5 + Math.sin(x * 0.031 + seed * 2) * 0.3 + Math.sin(x * 0.083 + seed) * 0.12;
+        const top = base - amp * (0.5 + v * 0.6) | 0;
+        rect(skx, x, top, 1, h - top, col);
+        if (snowc) rect(skx, x, top, 1, Math.max(1, (amp * 0.18 * (v + 0.6)) | 0), snowc);
+        else if ((x * 13) % 7 < 2) { for (let k = 0; k < 4; k++) rect(skx, x - (k >> 1), top - 4 + k, 1 + (k >> 1) * 2, 1, '#1f3a26'); }
+      }
+    }
+  }
+  function sizeSnow() {
+    snowCv.width = Math.ceil(innerWidth / S); snowCv.height = Math.ceil(innerHeight / S);
+    paintSky(snowCv.width, snowCv.height);
+    flakes = Array.from({ length: Math.min(260, snowCv.width * snowCv.height / 900 | 0) }, () => ({ x: Math.random() * snowCv.width, y: Math.random() * snowCv.height, v: 6 + Math.random() * 14, k: Math.random() * 6 }));
+  }
+
+  // --- Winterdeko an der Konsole: Schneekappen auf jeder Platte, Eiszapfen darunter, Lichterkette um den Bildschirm
+  const hh = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
+  function decorate() {
+    document.querySelectorAll('.panel').forEach((p, pi) => {
+      let cap = p.querySelector(':scope > canvas.cap'), ice = p.querySelector(':scope > canvas.ice');
+      if (!cap) {
+        cap = document.createElement('canvas'); cap.className = 'deco cap'; p.appendChild(cap);
+        ice = document.createElement('canvas'); ice.className = 'deco ice'; p.appendChild(ice);
+      }
+      const w = Math.max(1, Math.round(p.offsetWidth / S));
+      cap.width = w; cap.height = 7; ice.width = w; ice.height = 9;
+      Object.assign(cap.style, { left: -S + 'px', top: (-5 * S - S) + 'px', width: w * S + 'px', height: 7 * S + 'px' });
+      Object.assign(ice.style, { left: -S + 'px', bottom: (-8 * S - S) + 'px', width: w * S + 'px', height: 9 * S + 'px' });
+      const c = cap.getContext('2d'), k = ice.getContext('2d');
+      c.clearRect(0, 0, w, 7); k.clearRect(0, 0, w, 9);
+      for (let x = 0; x < w; x++) {
+        const edge = Math.min(x, w - 1 - x);
+        let d = 2 + Math.round((Math.sin(x * 0.13 + pi) + Math.sin(x * 0.041 + pi * 2)) * 1.1 + 1.2);
+        if (edge < 3) d = Math.min(d, edge + 1);
+        for (let y = 7 - d; y < 7; y++) rect(c, x, y, 1, 1, y === 7 - d ? '#ffffff' : (x + y) % 4 === 0 ? '#cfdcf3' : '#f0f5fc');
+        if (hh(x, pi) < 0.05 && d > 2) rect(c, x, 7 - d + 1, 1, 1, '#a6bce6');
+        if (x > 3 && x < w - 4 && hh(x, pi + 7) < 0.08) {                   // Eiszapfen
+          const L = 2 + (hh(x, pi + 9) * 7 | 0);
+          for (let y = 0; y < L; y++) rect(k, x, y, 1, 1, y === L - 1 ? '#ffffff' : y % 3 === 1 ? '#a6bce6' : '#cfdcf3');
+          if (L > 4) rect(k, x + 1, 0, 1, 2, '#a6bce6');
+        }
+      }
+    });
+    let bl = document.getElementById('bezlights');
+    if (!bl) { bl = document.createElement('canvas'); bl.id = 'bezlights'; bl.className = 'deco'; document.getElementById('bezel').appendChild(bl); }
+    const bz = document.getElementById('bezel');
+    bl.width = Math.round(bz.offsetWidth / S); bl.height = Math.round(bz.offsetHeight / S);
+    Object.assign(bl.style, { left: -S + 'px', top: -S + 'px', width: bl.width * S + 'px', height: bl.height * S + 'px' });
+  }
+  function bezelLights(t) {
+    const bl = document.getElementById('bezlights');
+    if (!bl || isFull()) return;
+    const c = bl.getContext('2d'), w = bl.width, h = bl.height;
+    c.clearRect(0, 0, w, h);
+    const ring = [];
+    for (let x = 2; x < w - 2; x++) { ring.push([x, 1]); }
+    for (let y = 2; y < h - 2; y++) { ring.push([w - 2, y]); }
+    for (let x = w - 3; x > 1; x--) { ring.push([x, h - 2]); }
+    for (let y = h - 3; y > 1; y--) { ring.push([1, y]); }
+    ring.forEach(([x, y], i) => {
+      if (i % 2 === 0) rect(c, x, y, 1, 1, '#1f3a22');
+      if (i % 9 === 4) {
+        const on = (Math.floor(t * 3) + (i / 9 | 0)) % 4 !== 0;
+        const col = ['#ff5040', '#ffd040', '#60d0ff', '#80ff90', '#ff80c0'][(i / 9 | 0) % 5];
+        rect(c, x - 1 + (x === w - 2 ? 0 : x === 1 ? 1 : 0), y - (y === 1 ? 0 : y === h - 2 ? 1 : 0), 2, 2, on ? col : '#3a3020');
+        if (on) rect(c, x, y, 1, 1, '#fff6dc');
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bedienung
+  // ---------------------------------------------------------------------------
+  function press(el, fn) {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); pressedBtn = el; fn(e); });
+  }
+  addEventListener('pointerup', () => { pressedBtn = null; });
+  addEventListener('pointercancel', () => { pressedBtn = null; });
+  press(document.getElementById('day'), e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const k = Math.min(2, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 3)));
+    ex.zzz_set_day([1, 0, 2][k]);
+  });
+  let cssFull = false;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const isFull = () => cssFull || !!fsEl();
+  document.querySelectorAll('.cmd[data-key]').forEach(cv => press(cv, () => { pressed |= 1 << +cv.dataset.key; }));
+  press(document.getElementById('fs'), () => {
+    const el = document.documentElement;
+    // Vollbild schaltet die Seite immer selbst um (cssFull), auch wenn der
+    // Browser (z. B. Fernseher) kein echtes Vollbild kann.
+    if (isFull()) {
+      cssFull = false;
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fsEl() && exit) exit.call(document);
+    } else {
+      cssFull = true;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      try { const r = req && req.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    }
+    fit();
+  });
+  game.addEventListener('pointerdown', () => { pressed |= 1 << 13; });
+
+  // Knopf ADVENT (auch Enter / OK auf der Fernbedienung): spielt nur das Ereignis von heute ab.
+  // 1. bis 24. Dezember: das Türchen von heute (am Adventsonntag erst die Stube, dann das Türchen);
+  // sonst in der Adventzeit die Stube mit so vielen Kerzen; davor ist er grau.
+  const advBtn = document.getElementById('advent');
+  let advNote = 0;
+  function firstAdvent() {
+    const now = new Date(nowMs());
+    for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
+      const xmas = new Date(y, 11, 25);
+      const a1 = new Date(y, 11, 25 - (xmas.getDay() || 7) - 21);
+      if (now < new Date(y, 11, 27)) return a1;
+    }
+  }
+  function adventState() {
+    const wk = ex.zzz_advent_week(), td = todayDoor(), sunday = new Date(nowMs()).getDay() === 0;
+    advBtn.dataset.off = wk || td ? '' : '1';
+    if (performance.now() < advNote) return;
+    const a1 = firstAdvent();
+    advBtn.dataset.hint = td && !sunday ? 'TUERCHEN ' + td : wk ? wk + '. ADVENT' : 'AB SO ' + a1.getDate() + '.' + (a1.getMonth() + 1) + '.';
+  }
+  function adventNow() {
+    chain = 0;
+    if (!ex.zzz_event()) { advBtn.dataset.hint = 'NOCH NICHT'; advNote = performance.now() + 2000; }
+    else if (todayDoor()) markSeen(todayDoor());
+  }
+  press(advBtn, adventNow);
+  adventState();
+  setInterval(adventState, 1000);
+  // Teil-Link: die Stube vom 1. Advent gleich nach dem Laden zeigen
+  if (NUR_ADVENT1) setTimeout(() => playDoor(101, false), 2500);
+  window.zzzAdvent = () => ({ week: ex.zzz_advent_week(), hint: advBtn.dataset.hint, off: !!advBtn.dataset.off });
+
+  // ---------------------------------------------------------------------------
+  // Bildschirm wach halten (SPEC 19): Wake-Lock und ein stummes Video aus dem Spielbild
+  // ---------------------------------------------------------------------------
+  const awake = { lock: null, video: null };
+  async function wake() {
+    try {
+      if (navigator.wakeLock && !awake.lock && document.visibilityState === 'visible') {
+        awake.lock = await navigator.wakeLock.request('screen');
+        awake.lock.addEventListener('release', () => { awake.lock = null; });
+      }
+    } catch (e) {}
+    try {
+      if (!awake.video && game.captureStream) {
+        const v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+        v.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:0';
+        v.srcObject = game.captureStream(10);
+        document.body.appendChild(v);
+        awake.video = v;
+      }
+      if (awake.video && awake.video.paused) {
+        const r = awake.video.play();
+        if (r && r.catch) r.catch(() => {});
+      }
+    } catch (e) {}
+  }
+  ['pointerdown', 'keydown', 'click', 'touchstart'].forEach(ev => addEventListener(ev, wake, true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+  wake();
+  window.zzzAwake = () => ({ lock: !!awake.lock, video: !!awake.video && !awake.video.paused });
+  addEventListener('keydown', e => {
+    const key = e.key.toLowerCase();
+    if (key === 'f11') return;
+    const arrow = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+    if (arrow) {
+      e.preventDefault();
+      if (!kalOpen) openKal(); else moveKal(arrow[0], arrow[1]);
+      return;
+    }
+    if (kalOpen && ['escape', 'backspace', 'goback', 'browserback'].includes(key)) { e.preventDefault(); closeKal(); return; }
+    if (kalOpen && (key === 'enter' || key === ' ')) {
+      e.preventDefault();
+      if (!e.repeat) playDoor(kalFocus < 4 ? 101 + kalFocus : kalFocus - 3, true);
+      return;
+    }
+    const i = KEYS.indexOf(key);
+    if (i !== 13 && i !== 14) return;   // nur Leertaste und Enter
+    e.preventDefault();
+    if (e.repeat) return;
+    if (i === 14) { pressedBtn = advBtn; setTimeout(() => { if (pressedBtn === advBtn) pressedBtn = null; }, 150); adventNow(); return; }
+    pressed |= 1 << i;
+  });
+
+  // ---------------------------------------------------------------------------
+  // Größe
+  // ---------------------------------------------------------------------------
+  const mid = document.getElementById('mid'), ticker = document.getElementById('ticker');
+  function fit() {
+    const full = isFull();
+    document.body.classList.toggle('full', full);
+    sizeDevices();
+    sizeSnow();
+    decorate();
+    const pad = full ? 0 : S * 12;
+    const tick = full || ticker.offsetParent === null ? 0 : ticker.offsetHeight + S * 3;
+    let aw = mid.clientWidth - pad, ah = mid.clientHeight - pad - tick;
+    if (getComputedStyle(document.getElementById('con')).overflowY === 'auto') ah = innerHeight * 0.45;
+    if (full) { aw = innerWidth; ah = innerHeight; }
+    // gerechnet wie bei Agent ZZZ auf 300 x 100 (ab doppelter Größe in ganzen Schritten), das Bild ist doppelt so fein
+    let k = Math.min(aw / W, ah / H);
+    if (k >= 2) k = Math.floor(k * devicePixelRatio) / devicePixelRatio;
+    k = Math.max(k, 0.5);
+    game.style.width = Math.floor(W * k) + 'px';
+    game.style.height = Math.floor(H * k) + 'px';
+    game.style.position = full ? 'fixed' : '';
+    game.style.left = full ? Math.floor((innerWidth - W * k) / 2) + 'px' : '';
+    game.style.top = full ? Math.floor((innerHeight - H * k) / 2) + 'px' : '';
+    game.style.zIndex = full ? '50' : '';
+  }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(mid);
+  addEventListener('resize', fit);
+  const fsChange = () => { if (!fsEl()) cssFull = false; fit(); };
+  document.addEventListener('fullscreenchange', fsChange);
+  document.addEventListener('webkitfullscreenchange', fsChange);
+  fit();
+
+  // ---------------------------------------------------------------------------
+  // Schleife
+  // ---------------------------------------------------------------------------
+  const PERF = location.search.indexOf('perf') >= 0;
+  let perfEl = null, perfSum = 0, perfN = 0, perfMax = 0;
+  if (PERF) {
+    perfEl = document.createElement('div');
+    perfEl.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;font:12px monospace;color:#8f8;background:rgba(0,0,0,.7);padding:2px 4px';
+    document.body.appendChild(perfEl);
+  }
+  let last = performance.now(), nextGag = 20;
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const t = now / 1000;
+    const t0 = PERF ? performance.now() : 0;
+    const ptr = ex.zzz_frame(dt, pressed);
+    pressed = 0;
+    if (ex.zzz_hd()) {
+      imgHd.data.set(new Uint8Array(ex.memory.buffer, ptr, HDW * HDH * 4));
+      gctx.putImageData(imgHd, 0, 0);
+    } else {
+      imgLow.data.set(new Uint8Array(ex.memory.buffer, ptr, W * H * 4));
+      lctx.putImageData(imgLow, 0, 0);
+      gctx.imageSmoothingEnabled = false;
+      gctx.drawImage(low, 0, 0, HDW, HDH);
+    }
+    if (PERF) {
+      const ms = performance.now() - t0;
+      perfSum += ms; perfN++; perfMax = Math.max(perfMax, ms);
+      if (perfN >= 60) {
+        perfEl.textContent = 'ALM ' + (perfSum / perfN).toFixed(2) + ' ms/Bild, max ' + perfMax.toFixed(1) + ' ms, Speicher ' + (ex.memory.buffer.byteLength / 1048576).toFixed(0) + ' MB';
+        perfSum = 0; perfN = 0; perfMax = 0;
+      }
+    }
+    if (awake.video && awake.video.paused && (t % 10) < dt) { const r = awake.video.play(); if (r && r.catch) r.catch(() => {}); }
+    if (t > nextGag) { nextGag = t + 30 + Math.random() * 30; radarGag = t + 6; }
+    // Kalender: offen zeichnen, nach 10 s ohne Taste zu; nach einem Türchen aus dem Kalender wieder auf (nächstes Türchen)
+    const dn = ex.zzz_door_now ? ex.zzz_door_now() : 0;
+    if (chain && dn === 0 && !kalOpen) { const nx = chain < 24 ? chain + 1 : chain; chain = 0; openKal(nx + 3); }
+    if (kalOpen) {
+      if (performance.now() - kalAt > 10000) closeKal();
+      else { placeKal(); drawKal(t); }
+    }
+    if (!isFull()) {
+      if (skyCv.width && skyCv.height) sctx.drawImage(skyCv, 0, 0);   // beim Laden im Hintergrund ist das Fenster noch 0 breit
+      for (const f of flakes) {
+        f.y += f.v * dt; f.x += Math.sin(t * 0.8 + f.k) * 3 * dt;
+        if (f.y > snowCv.height) { f.y = -2; f.x = Math.random() * snowCv.width; }
+        rect(sctx, f.x | 0, f.y | 0, f.v > 15 ? 2 : 1, f.v > 15 ? 2 : 1, f.v > 12 ? '#e8eef8' : '#8a98a8');
+      }
+      bezelLights(t);
+      for (const d of devices) {
+        if (d.cv.offsetParent === null) continue;
+        d.c.clearRect(0, 0, d.w, d.h);
+        d.draw(d.c, d.w, d.h, t);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  // für Tests: Pannen von außen auslösen
+  window.zzzMishap = (what, dev) => {
+    const t = performance.now() / 1000;
+    if (what === 'sheet') { mishap.sheet = 1; mishap.sheetAt = t; }
+    else { mishap.screw = 0; mishap.screwAt = t; mishap.screwDev = dev || 'wreath'; }
+  };
+  window.zzzTitle = k => { title = k % TITLES.length; titleAt = performance.now() / 1000; };
+})();
+</script>
+</body>
+</html>
